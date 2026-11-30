@@ -1,0 +1,42 @@
+@model PISMS_Project.ViewModels.SaleViewModel
+@{ ViewData["Title"] = "Sales"; var medicines = (IEnumerable<PISMS_Project.Models.Medicine>)ViewBag.Medicines; }
+<h1 class="h3 mb-3">Point of sale</h1>
+<form asp-action="Confirm" method="post" id="sale-form">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="card mb-3"><div class="card-body"><div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label">Medicine</label><select id="medicine" class="form-select"><option value="">Select medicine</option>@foreach(var x in medicines){<option value="@x.MedicineCode" data-name="@x.Name" data-price="@x.UnitPrice" data-stock="@x.QuantityInStock" data-rx="@x.PrescriptionOnly">@x.Name — @x.UnitPrice.ToString("N0") RWF (stock @x.QuantityInStock)</option>}</select></div>
+        <div class="col-md-2"><label class="form-label">Quantity</label><input id="quantity" type="number" min="1" class="form-control" value="1" /></div>
+        <div class="col-md-3"><label class="form-label">Prescription number, if required</label><input id="prescription" class="form-control" /></div>
+        <div class="col-md-2"><button type="button" id="add-item" class="btn btn-primary w-100">Add item</button></div>
+    </div></div></div>
+    <div class="card mb-3"><div class="table-responsive"><table class="table mb-0" id="cart"><thead><tr><th>Medicine</th><th>Quantity</th><th>Unit price</th><th>Line total</th><th></th></tr></thead><tbody></tbody></table></div></div>
+    <div class="row g-3"><div class="col-md-4"><label class="form-label">Customer</label><select asp-for="CustomerId" class="form-select"><option value="">Walk-in customer</option>@foreach(var x in ViewBag.Customers){<option value="@x.CustomerId">@x.FullName</option>}</select></div>
+        <div class="col-md-4"><label class="form-label">Insurer</label><select asp-for="InsurerId" id="insurer" class="form-select"><option value="" data-coverage="0">No insurance</option>@foreach(var x in ViewBag.Insurers){<option value="@x.InsurerId" data-coverage="@x.CoveragePercentage">@x.InsurerName (@x.CoveragePercentage%)</option>}</select></div>
+        <div class="col-md-4"><label asp-for="AmountPaid" class="form-label">Amount paid (RWF)</label><input asp-for="AmountPaid" id="amount-paid" class="form-control" min="0" /></div>
+    </div>
+    <div class="card mt-3"><div class="card-body text-end"><div>Total: <strong><span id="total">0</span> RWF</strong></div><div>Insurance coverage: <strong><span id="coverage">0</span> RWF</strong></div><div>Patient amount: <strong><span id="patient-amount">0</span> RWF</strong></div><div>Change: <strong><span id="change">0</span> RWF</strong></div><button class="btn btn-success mt-2">Confirm sale</button></div></div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        let n = 0;
+        const addButton = document.getElementById('add-item');
+        const medicineSelect = document.getElementById('medicine');
+        const quantityInput = document.getElementById('quantity');
+        const prescriptionInput = document.getElementById('prescription');
+        const cartBody = document.querySelector('#cart tbody');
+        const totalElement = document.getElementById('total');
+        const insurerSelect = document.getElementById('insurer');
+        const amountPaidInput = document.getElementById('amount-paid');
+        const coverageElement = document.getElementById('coverage');
+        const patientAmountElement = document.getElementById('patient-amount');
+        const changeElement = document.getElementById('change');
+        function money(value) { return Math.max(0, Math.round(value)).toLocaleString(); }
+        function currentTotal() { let total = 0; cartBody?.querySelectorAll('tr').forEach(row => total += Number(row.cells[3]?.textContent?.replace(/,/g, '').replace(' RWF', '')) || 0); return total; }
+        function recalc() { const total = currentTotal(); const option = insurerSelect.options[insurerSelect.selectedIndex]; const percent = Number(option?.dataset.coverage || 0); const coverage = Math.round(total * percent / 100); const patient = total - coverage; const paid = Number(amountPaidInput.value) || 0; totalElement.textContent = money(total); coverageElement.textContent = money(coverage); patientAmountElement.textContent = money(patient); changeElement.textContent = money(Math.max(0, paid - patient)); }
+        if (addButton && medicineSelect && quantityInput && prescriptionInput && cartBody) {
+            addButton.onclick = function () { const option = medicineSelect.options[medicineSelect.selectedIndex]; const quantity = Number(quantityInput.value); if (!option || !option.value || quantity < 1 || quantity > Number(option.dataset.stock)) { alert('Select a valid quantity within available stock.'); return; } const price = Number(option.dataset.price); const prescription = prescriptionInput.value; const row = cartBody.insertRow(); row.innerHTML = `<td>${option.dataset.name}<input type="hidden" name="Items[${n}].MedicineCode" value="${option.value}"><input type="hidden" name="Items[${n}].MedicineName" value="${option.dataset.name}"><input type="hidden" name="Items[${n}].Quantity" value="${quantity}"><input type="hidden" name="Items[${n}].UnitPrice" value="${price}"><input type="hidden" name="Items[${n}].PrescriptionNumber" value="${prescription}"></td><td>${quantity}</td><td>${money(price)} RWF</td><td>${money(price * quantity)} RWF</td><td><button type="button" class="btn btn-sm btn-outline-danger" onclick="this.closest('tr').remove();recalc()">Remove</button></td>`; n++; recalc(); };
+        }
+        insurerSelect?.addEventListener('change', recalc); amountPaidInput?.addEventListener('input', recalc); window.recalc = recalc; recalc();
+    </script>
+}

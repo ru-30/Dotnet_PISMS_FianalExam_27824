@@ -1,0 +1,2 @@
+@model PISMS_Project.Models.Prescription
+@{ ViewData["Title"] = "Prescription details"; }<h1 class="h3">Prescription @Model.PrescriptionNumber</h1><p>Customer: @Model.Customer.FullName · Doctor: @Model.DoctorName · Date: @Model.PrescriptionDate.ToString("d")</p><div class="card"><table class="table mb-0"><thead><tr><th>Medicine</th><th>Quantity</th></tr></thead><tbody>@foreach(var x in Model.Items){<tr><td>@x.Medicine.Name</td><td>@x.Quantity</td></tr>}</tbody></table></div>

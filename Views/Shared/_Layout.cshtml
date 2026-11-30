@@ -1,0 +1,52 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - PISMS_Project</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">+</span><span>PISMS</span></a>
+            <nav class="nav flex-column">
+                <a class="nav-link" asp-controller="Home" asp-action="Index">Dashboard</a>
+                @if (User.IsInRole("PHARMACIST") || User.IsInRole("ADMINISTRATOR")) {
+                    <a class="nav-link" asp-controller="Medicines" asp-action="Index">Medicines</a>
+                    <a class="nav-link" asp-controller="Suppliers" asp-action="Index">Suppliers</a>
+                    <a class="nav-link" asp-controller="StockReceptions" asp-action="Index">Receive stock</a>
+                    <a class="nav-link" asp-controller="Prescriptions" asp-action="Index">Prescriptions</a>
+                    <a class="nav-link" asp-controller="Alerts" asp-action="Index">Alerts</a>
+                    <a class="nav-link" asp-controller="Reports" asp-action="Index">Reports</a>
+                }
+                <a class="nav-link" asp-controller="Sales" asp-action="Index">Sales</a>
+                <a class="nav-link" asp-controller="Customers" asp-action="Index">Customers</a>
+                @if (User.IsInRole("ADMINISTRATOR")) {
+                    <a class="nav-link" asp-controller="Users" asp-action="Index">Users</a>
+                    <a class="nav-link" asp-controller="Insurers" asp-action="Index">Insurers</a>
+                }
+                <a class="nav-link" asp-controller="Account" asp-action="ChangePassword">Change password</a>
+                <form asp-controller="Account" asp-action="Logout" method="post"><button class="nav-link nav-button">Logout</button></form>
+            </nav>
+        </aside>
+        <div class="content-shell">
+            <header class="topbar"><span class="text-muted">Pharmacy Inventory & Sales Management</span><span class="user-pill">@User.Identity?.Name</span></header>
+            <main role="main" class="container-fluid py-4">
+                @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+                @if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
