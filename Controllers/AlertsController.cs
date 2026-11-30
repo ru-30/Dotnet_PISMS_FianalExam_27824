@@ -16,3 +16,5 @@ public class AlertsController(ApplicationDbContext db) : Controller
         return View((lowStock.AsEnumerable(), batches.AsEnumerable()));
     }
 }
+
+ 
